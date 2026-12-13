@@ -90,16 +90,27 @@ input[type=color]{width:100%;height:42px;border:1px solid var(--line);border-rad
       <div class="lbl">الأداة (التحديد بالضغطة في أي أداة)</div>
       <div class="row"><button data-et="sel" class="on">تحديد/لف</button><button data-et="grab">تحريك</button><button data-et="scl">تكبير</button></div>
       <div class="row"><button id="multi">تحديد متعدد: لأ</button><button id="selAll">حدد الكل</button><button id="selNone">إلغاء</button></div>
+      <div class="lbl">توسيع التحديد</div>
+      <div class="row"><button id="sGrow">توسيع +</button><button id="sShrink">تقليص −</button><button id="sLinked">كل المتصل</button></div>
+      <div class="row"><button id="sInv">عكس التحديد</button><button id="sLoop">حلقة حواف</button></div>
       <div class="lbl">محور التحريك</div>
       <div class="row"><button data-ax="free" class="on">حر</button><button data-ax="x">X</button><button data-ax="y">Y</button><button data-ax="z">Z</button></div>
       <div class="lbl">عمليات</div>
       <div class="sl"><span>مسافة</span><input type="range" id="amt" min="0.05" max="1.5" step="0.05" value="0.3"></div>
       <div class="sl"><span>إدخال</span><input type="range" id="ins" min="0.1" max="0.8" step="0.05" value="0.3"></div>
-      <div class="row"><button id="opExt">سحب (Extrude)</button><button id="opIns">إدخال (Inset)</button></div>
+      <div class="row"><button id="opExt">سحب (Extrude)</button><button id="opIns">إدخال / نقطة ← سطح (I)</button></div>
       <div class="row"><button id="opSubAll">تقسيم الكل</button><button id="opSubEdge">تقسيم الحواف</button></div>
       <div class="row"><button id="opMerge">دمج النقط</button><button id="opFlip">اقلب الاتجاه</button><button id="opDel" class="danger">مسح المحدد</button></div>
+      <div class="lbl">أدوات متقدمة</div>
+      <div class="row"><button id="opLoop">قص حلقة</button><button id="opSub">تنعيم السطح</button></div>
+      <div class="row"><button data-mir="0">تماثل X</button><button data-mir="1">تماثل Y</button><button data-mir="2">تماثل Z</button></div>
+      <div class="row"><button id="opSmv">تنعيم النقط</button><button id="opOut">اتجاه للخارج</button></div>
+      <div class="row"><button data-fl="0">تسطيح X</button><button data-fl="1">تسطيح Y</button><button data-fl="2">تسطيح Z</button></div>
+      <div class="row"><button id="prop">تحريك ناعم: لأ</button></div>
+      <div class="sl"><span>النطاق</span><input type="range" id="rad" min="0.1" max="3" step="0.1" value="1"></div>
+      <div class="row"><button id="smoothTog">تظليل ناعم للتصدير: لأ</button></div>
       <div class="row"><button id="exitEdit">خروج من التعديل</button></div>
-      <div class="help">سحب وإدخال بيشتغلوا على الأسطح، وتقسيم الحواف على الحواف. بعد ما تدخل وضع التعديل مبقاش ينفع تغيّر النعومة والتدبيب، بس تقدر تتراجع.</div>
+      <div class="help">إدخال (أو زرار I): على أسطح بيعمل إطار جوّاها، وعلى نقطة بيحوّلها لسطح صغير، وشريط "إدخال" بيحدد حجمه. توسيع: بيضيف العناصر المجاورة للمحدد، وتقليص بيعمل العكس. حلقة حواف: بتكمّل التحديد حوالين المجسم من الحافة المحددة. تسطيح: بيحط المحدد على نفس المستوى. قص حلقة: اختار حافة في وضع حواف. تماثل: بينسخ الجانب الموجب (من المحور) على السالب، وبيمسح الجانب السالب الأول. تحريك ناعم: النقط اللي حوالين المحدد بتتحرك معاه بتأثير أقل. سحب وإدخال بيشتغلوا على الأسطح، وتقسيم الحواف على الحواف. بعد ما تدخل وضع التعديل مبقاش ينفع تغيّر النعومة والتدبيب، بس تقدر تتراجع.</div>
     </div>
     <div id="exPanel">
     <div class="lbl">تصدير لجودوت</div>
@@ -505,6 +516,20 @@ $('#opSubEdge').addEventListener('click',opSubdivEdges);
 $('#opMerge').addEventListener('click',opMerge);
 $('#opFlip').addEventListener('click',opFlip);
 $('#opDel').addEventListener('click',opDelete);
+$('#opLoop').addEventListener('click',opLoopCut);
+$('#sGrow').addEventListener('click',selGrow);
+$('#sShrink').addEventListener('click',selShrink);
+$('#sLinked').addEventListener('click',selLinked);
+$('#sInv').addEventListener('click',selInvert);
+$('#sLoop').addEventListener('click',selEdgeLoop);
+document.querySelectorAll('[data-fl]').forEach(function(b){b.addEventListener('click',function(){opFlatten(+b.getAttribute('data-fl'));});});
+$('#opSub').addEventListener('click',opSubsurf);
+document.querySelectorAll('[data-mir]').forEach(function(b){b.addEventListener('click',function(){opMirror(+b.getAttribute('data-mir'));});});
+$('#opSmv').addEventListener('click',opSmoothVerts);
+$('#opOut').addEventListener('click',opOutward);
+$('#prop').addEventListener('click',function(){E.prop=!E.prop;syncEditUI();});
+$('#rad').addEventListener('input',function(e){E.radius=parseFloat(e.target.value);});
+$('#smoothTog').addEventListener('click',function(){var o=eo();if(!o)return;pushHist();o.smooth=!o.smooth;syncEditUI();});
 $('#undo').addEventListener('click',undo);
 $('#redo').addEventListener('click',redo);
 $('#snap').addEventListener('click',function(){
@@ -526,7 +551,7 @@ function showDlg(text,title){
 $('#dlgClose').addEventListener('click',function(){$('#dlg').hidden=true;});
 
 /* ---------- وضع تعديل النقط والحواف والأسطح ---------- */
-var E={mode:'v',tool:'sel',multi:false,axis:'free',sv:new Set(),se:new Set(),sf:new Set(),amt:.3,ins:.3};
+var E={mode:'v',tool:'sel',multi:false,axis:'free',sv:new Set(),se:new Set(),sf:new Set(),amt:.3,ins:.3,prop:false,radius:1};
 var editing=false,ed=null;
 function eo(){return (editing&&sel>=0&&objs[sel]&&objs[sel].mesh)?objs[sel]:null;}
 function ekey(a,b){return a<b?a+'_'+b:b+'_'+a;}
@@ -703,7 +728,13 @@ function editMove(dx,dy,drag){
     d=[ax[0]*dt,ax[1]*dt,ax[2]*dt];
   }
   var ld=invDelta(o,d);
-  vs.forEach(function(v){m.v[v][0]+=ld[0];m.v[v][1]+=ld[1];m.v[v][2]+=ld[2];});
+  if(E.prop){
+    if(!drag.wmap)drag.wmap=propWeights(m,vs);
+    for(var i2=0;i2<m.v.length;i2++){
+      var wi=drag.wmap[i2];
+      if(wi>0){m.v[i2][0]+=ld[0]*wi;m.v[i2][1]+=ld[1]*wi;m.v[i2][2]+=ld[2]*wi;}
+    }
+  }else vs.forEach(function(v){m.v[v][0]+=ld[0];m.v[v][1]+=ld[1];m.v[v][2]+=ld[2];});
 }
 function needMesh(){var o=eo();return o?o.mesh:null;}
 function failIfEmpty(m){
@@ -735,7 +766,8 @@ function opExtrude(){
 }
 function opInset(){
   var m=needMesh();if(!m)return;
-  if(E.mode!=='f'||!E.sf.size){toast('اختار سطح أو أكتر الأول (وضع أسطح)');return;}
+  if(E.mode==='v'){opVertToFace();return;}
+  if(E.mode!=='f'||!E.sf.size){toast('اختار سطح (إدخال) أو نقطة (تتحول لسطح)');return;}
   pushHist();
   var t=E.ins,rings=[];
   Array.from(E.sf).forEach(function(fi){
@@ -848,9 +880,387 @@ function syncEditUI(){
   document.querySelectorAll('[data-em]').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-em')===E.mode);});
   document.querySelectorAll('[data-et]').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-et')===E.tool);});
   document.querySelectorAll('[data-ax]').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-ax')===E.axis);});
+  var pb=$('#prop');pb.textContent='تحريك ناعم: '+(E.prop?'أيوه':'لأ');pb.classList.toggle('on',E.prop);
+  var so=eo(),st=$('#smoothTog');
+  st.textContent='تظليل ناعم للتصدير: '+((so&&so.smooth)?'أيوه':'لأ');st.classList.toggle('on',!!(so&&so.smooth));
   var mb=$('#multi');mb.textContent='تحديد متعدد: '+(E.multi?'أيوه':'لأ');mb.classList.toggle('on',E.multi);
   updSelInfo();
 }
+
+/* ---------- أدوات متقدمة (على طريقة بلندر) ---------- */
+function edgeFaces(m){
+  var map={};
+  m.f.forEach(function(f,fi){
+    for(var i=0;i<f.length;i++){var k=ekey(f[i],f[(i+1)%f.length]);(map[k]=map[k]||[]).push(fi);}
+  });
+  return map;
+}
+function opLoopCut(){
+  var m=needMesh();if(!m)return;
+  if(E.mode!=='e'||!E.se.size){toast('اختار حافة الأول (وضع حواف)');return;}
+  pushHist();
+  var ef=edgeFaces(m),ring={},queue=Array.from(E.se);
+  queue.forEach(function(k){ring[k]=1;});
+  while(queue.length){
+    var k=queue.pop();
+    (ef[k]||[]).forEach(function(fi){
+      var f=m.f[fi];
+      if(f.length!==4)return;
+      for(var i=0;i<4;i++){
+        if(ekey(f[i],f[(i+1)%4])===k){
+          var ok=ekey(f[(i+2)%4],f[(i+3)%4]);
+          if(!ring[ok]){ring[ok]=1;queue.push(ok);}
+        }
+      }
+    });
+  }
+  var mids={};
+  Object.keys(ring).forEach(function(k2){
+    var p=k2.split('_').map(Number),A=m.v[p[0]],B=m.v[p[1]];
+    m.v.push([(A[0]+B[0])/2,(A[1]+B[1])/2,(A[2]+B[2])/2]);mids[k2]=m.v.length-1;
+  });
+  var nf=[];
+  m.f.forEach(function(f){
+    if(f.length===4){
+      for(var i=0;i<2;i++){
+        var k1=ekey(f[i],f[i+1]),k2=ekey(f[(i+2)%4],f[(i+3)%4]);
+        if(mids[k1]!==undefined&&mids[k2]!==undefined){
+          var p0=f[i],p1=f[i+1],p2=f[(i+2)%4],p3=f[(i+3)%4];
+          nf.push([p0,mids[k1],mids[k2],p3],[mids[k1],p1,p2,mids[k2]]);
+          return;
+        }
+      }
+    }
+    var out=[];
+    for(var j=0;j<f.length;j++){
+      var a=f[j],b=f[(j+1)%f.length],kk=ekey(a,b);
+      out.push(a);
+      if(mids[kk]!==undefined)out.push(mids[kk]);
+    }
+    nf.push(out);
+  });
+  m.f=nf;
+  var sv=Object.keys(mids).map(function(q){return mids[q];});
+  clearSel();E.mode='v';sv.forEach(function(v){E.sv.add(v);});
+  syncEditUI();redraw();
+}
+function opSubsurf(){
+  var m=needMesh();if(!m)return;
+  if(m.f.length>1500){toast('المجسم كبير على التنعيم');return;}
+  pushHist();
+  var ef=edgeFaces(m),n=m.v.length,fp=[],ep={},i,j;
+  m.f.forEach(function(f){
+    var c=[0,0,0];
+    f.forEach(function(v){for(j=0;j<3;j++)c[j]+=m.v[v][j]/f.length;});
+    fp.push(c);
+  });
+  Object.keys(ef).forEach(function(k){
+    var p=k.split('_').map(Number),A=m.v[p[0]],B=m.v[p[1]],fs=ef[k];
+    if(fs.length===2){
+      var F1=fp[fs[0]],F2=fp[fs[1]];
+      ep[k]=[0,1,2].map(function(q){return (A[q]+B[q]+F1[q]+F2[q])/4;});
+    }else ep[k]=[0,1,2].map(function(q){return (A[q]+B[q])/2;});
+  });
+  var vf=[],ve=[];
+  for(i=0;i<n;i++){vf.push([]);ve.push([]);}
+  m.f.forEach(function(f,fi){f.forEach(function(v){vf[v].push(fi);});});
+  Object.keys(ef).forEach(function(k){var p=k.split('_').map(Number);ve[p[0]].push(k);ve[p[1]].push(k);});
+  var nv=[];
+  for(i=0;i<n;i++){
+    var P=m.v[i],es=ve[i],bnd=es.filter(function(k){return ef[k].length===1;}),np;
+    if(bnd.length===2){
+      var q2=[0,0,0];
+      bnd.forEach(function(k){var p=k.split('_').map(Number),o=p[0]===i?p[1]:p[0];for(j=0;j<3;j++)q2[j]+=m.v[o][j];});
+      np=[0,1,2].map(function(q){return (6*P[q]+q2[q])/8;});
+    }else if(bnd.length>0||!vf[i].length){np=P.slice();}
+    else{
+      var nn=vf[i].length,Fa=[0,0,0],R=[0,0,0];
+      vf[i].forEach(function(fi){for(j=0;j<3;j++)Fa[j]+=fp[fi][j]/nn;});
+      es.forEach(function(k){
+        var p=k.split('_').map(Number),A=m.v[p[0]],B=m.v[p[1]];
+        for(j=0;j<3;j++)R[j]+=((A[j]+B[j])/2)/es.length;
+      });
+      np=[0,1,2].map(function(q){return (Fa[q]+2*R[q]+(nn-3)*P[q])/nn;});
+    }
+    nv.push(np);
+  }
+  var eidx={};
+  Object.keys(ep).forEach(function(k){nv.push(ep[k]);eidx[k]=nv.length-1;});
+  var fidx=fp.map(function(c){nv.push(c);return nv.length-1;});
+  var nf=[];
+  m.f.forEach(function(f,fi){
+    var c=f.length;
+    for(var t=0;t<c;t++){
+      var a=f[t],b=f[(t+1)%c],z=f[(t+c-1)%c];
+      nf.push([a,eidx[ekey(a,b)],fidx[fi],eidx[ekey(z,a)]]);
+    }
+  });
+  m.v=nv;m.f=nf;clearSel();updSelInfo();redraw();
+}
+function opMirror(ax){
+  var m=needMesh();if(!m)return;
+  pushHist();
+  var eps=1e-3,i;
+  var keep=m.f.filter(function(f){var c=0;f.forEach(function(v){c+=m.v[v][ax];});return c/f.length>=-eps;});
+  if(!keep.length){undo();toast('مفيش أسطح في الجانب الموجب');return;}
+  m.v.forEach(function(p){if(Math.abs(p[ax])<eps)p[ax]=0;});
+  m.f=keep;compact(m);
+  var n=m.v.length,map=[];
+  for(i=0;i<n;i++){
+    var p=m.v[i];
+    if(p[ax]===0)map.push(i);
+    else{var q=p.slice();q[ax]=-q[ax];m.v.push(q);map.push(m.v.length-1);}
+  }
+  var add=m.f.map(function(f){return f.slice().reverse().map(function(v){return map[v];});});
+  m.f=m.f.concat(add);
+  clearSel();updSelInfo();redraw();
+  toast('اتنسخ الجانب الموجب للسالب');
+}
+function opSmoothVerts(){
+  var m=needMesh();if(!m)return;
+  pushHist();
+  var ef=edgeFaces(m),nb=m.v.map(function(){return new Set();}),bnd=new Set();
+  Object.keys(ef).forEach(function(k){
+    var p=k.split('_').map(Number);
+    nb[p[0]].add(p[1]);nb[p[1]].add(p[0]);
+    if(ef[k].length===1){bnd.add(p[0]);bnd.add(p[1]);}
+  });
+  var targets=selCount()?selVerts(m):m.v.map(function(_,i){return i;});
+  var np={};
+  targets.forEach(function(v){
+    if(bnd.has(v)||!nb[v].size)return;
+    var a=[0,0,0];
+    nb[v].forEach(function(o){for(var j=0;j<3;j++)a[j]+=m.v[o][j]/nb[v].size;});
+    np[v]=[0,1,2].map(function(j){return m.v[v][j]+(a[j]-m.v[v][j])*.5;});
+  });
+  Object.keys(np).forEach(function(v){m.v[v]=np[v];});
+  redraw();
+}
+function opOutward(){
+  var m=needMesh();if(!m)return;
+  pushHist();
+  var vol=0;
+  m.f.forEach(function(f){
+    for(var j=1;j<f.length-1;j++){
+      var a=m.v[f[0]],b=m.v[f[j]],c=m.v[f[j+1]];
+      vol+=a[0]*(b[1]*c[2]-b[2]*c[1])+a[1]*(b[2]*c[0]-b[0]*c[2])+a[2]*(b[0]*c[1]-b[1]*c[0]);
+    }
+  });
+  if(vol<0){m.f.forEach(function(f){f.reverse();});toast('اتقلبت الأسطح للخارج');}
+  else toast('الأسطح بالفعل للخارج');
+  redraw();
+}
+// أوزان التحريك الناعم: 1 للمحدد وبتقل كل ما نبعد
+function propWeights(m,vs){
+  var w=m.v.map(function(){return 0;}),R=E.radius;
+  vs.forEach(function(v){w[v]=1;});
+  for(var i=0;i<m.v.length;i++){
+    if(w[i]===1)continue;
+    var best=1e9,p=m.v[i];
+    for(var s=0;s<vs.length;s++){
+      var q=m.v[vs[s]],d=Math.hypot(p[0]-q[0],p[1]-q[1],p[2]-q[2]);
+      if(d<best)best=d;
+    }
+    if(best<R){var t=1-best/R;w[i]=t*t;}
+  }
+  return w;
+}
+function smoothNormals(m){
+  var vn=m.v.map(function(){return [0,0,0];}),idx=[];
+  m.f.forEach(function(f){
+    for(var j=1;j<f.length-1;j++){
+      var ia=f[0],ib=f[j],ic=f[j+1],a=m.v[ia],b=m.v[ib],c=m.v[ic];
+      idx.push(ia,ib,ic);
+      var ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
+      var nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;
+      [ia,ib,ic].forEach(function(q){vn[q][0]+=nx;vn[q][1]+=ny;vn[q][2]+=nz;});
+    }
+  });
+  vn.forEach(function(v){var l=Math.hypot(v[0],v[1],v[2])||1;v[0]/=l;v[1]/=l;v[2]/=l;});
+  var out=[];
+  idx.forEach(function(i){out.push(vn[i][0],vn[i][1],vn[i][2]);});
+  return out;
+}
+
+/* ---------- أدوات التحديد والتسطيح ---------- */
+function adjOf(m){
+  var nb=m.v.map(function(){return new Set();}),ef=edgeFaces(m);
+  Object.keys(ef).forEach(function(k){var p=k.split('_').map(Number);nb[p[0]].add(p[1]);nb[p[1]].add(p[0]);});
+  return {nb:nb,ef:ef};
+}
+function needSel(){
+  if(!selCount()){toast('اختار حاجة الأول');return false;}
+  return true;
+}
+function selGrow(){
+  var m=needMesh();if(!m||!needSel())return;
+  var A=adjOf(m);
+  if(E.mode==='v'){
+    var add=[];
+    E.sv.forEach(function(v){A.nb[v].forEach(function(o){add.push(o);});});
+    add.forEach(function(o){E.sv.add(o);});
+  }else if(E.mode==='e'){
+    var vs=new Set();
+    E.se.forEach(function(k){var p=k.split('_').map(Number);vs.add(p[0]);vs.add(p[1]);});
+    Object.keys(A.ef).forEach(function(k){var p=k.split('_').map(Number);if(vs.has(p[0])||vs.has(p[1]))E.se.add(k);});
+  }else{
+    var fv=new Set();
+    E.sf.forEach(function(fi){m.f[fi].forEach(function(v){fv.add(v);});});
+    m.f.forEach(function(f,fi){if(f.some(function(v){return fv.has(v);}))E.sf.add(fi);});
+  }
+  updSelInfo();redraw();
+}
+function selShrink(){
+  var m=needMesh();if(!m||!needSel())return;
+  var A=adjOf(m),rm=[];
+  if(E.mode==='v'){
+    E.sv.forEach(function(v){var o=Array.from(A.nb[v]);if(o.some(function(q){return !E.sv.has(q);}))rm.push(v);});
+    rm.forEach(function(v){E.sv.delete(v);});
+  }else if(E.mode==='e'){
+    var nv=new Set();
+    Object.keys(A.ef).forEach(function(k){if(!E.se.has(k)){var p=k.split('_').map(Number);nv.add(p[0]);nv.add(p[1]);}});
+    E.se.forEach(function(k){var p=k.split('_').map(Number);if(nv.has(p[0])||nv.has(p[1]))rm.push(k);});
+    rm.forEach(function(k){E.se.delete(k);});
+  }else{
+    var nf=new Set();
+    m.f.forEach(function(f,fi){if(!E.sf.has(fi))f.forEach(function(v){nf.add(v);});});
+    E.sf.forEach(function(fi){if(m.f[fi].some(function(v){return nf.has(v);}))rm.push(fi);});
+    rm.forEach(function(fi){E.sf.delete(fi);});
+  }
+  updSelInfo();redraw();
+}
+function selLinked(){
+  var m=needMesh();if(!m||!needSel())return;
+  var A=adjOf(m),seen=new Set(),queue=selVerts(m);
+  queue.forEach(function(v){seen.add(v);});
+  while(queue.length){
+    var v=queue.pop();
+    A.nb[v].forEach(function(o){if(!seen.has(o)){seen.add(o);queue.push(o);}});
+  }
+  if(E.mode==='v')seen.forEach(function(v){E.sv.add(v);});
+  else if(E.mode==='e')Object.keys(A.ef).forEach(function(k){var p=k.split('_').map(Number);if(seen.has(p[0]))E.se.add(k);});
+  else m.f.forEach(function(f,fi){if(seen.has(f[0]))E.sf.add(fi);});
+  updSelInfo();redraw();
+}
+function selInvert(){
+  var m=needMesh();if(!m)return;
+  var A=adjOf(m);
+  if(E.mode==='v'){
+    var old=new Set(E.sv);E.sv.clear();
+    for(var i=0;i<m.v.length;i++)if(!old.has(i))E.sv.add(i);
+  }else if(E.mode==='e'){
+    var oe=new Set(E.se);E.se.clear();
+    Object.keys(A.ef).forEach(function(k){if(!oe.has(k))E.se.add(k);});
+  }else{
+    var of=new Set(E.sf);E.sf.clear();
+    m.f.forEach(function(f,fi){if(!of.has(fi))E.sf.add(fi);});
+  }
+  updSelInfo();redraw();
+}
+// تحديد حلقة حواف: بنكمّل من الحافة المحددة عبر النقط اللي فيها 4 حواف
+function selEdgeLoop(){
+  var m=needMesh();if(!m)return;
+  if(E.mode!=='e'||!E.se.size){toast('اختار حافة الأول (وضع حواف)');return;}
+  var A=adjOf(m),ve=m.v.map(function(){return [];});
+  Object.keys(A.ef).forEach(function(k){var p=k.split('_').map(Number);ve[p[0]].push(k);ve[p[1]].push(k);});
+  Array.from(E.se).forEach(function(k0){
+    [0,1].forEach(function(dir){
+      var k=k0,v=k0.split('_').map(Number)[dir],guard=0;
+      while(guard++<5000){
+        if(ve[v].length!==4)break;
+        var fk=A.ef[k]||[];
+        var cand=ve[v].filter(function(c){
+          if(c===k)return false;
+          return !(A.ef[c]||[]).some(function(fi){return fk.indexOf(fi)>=0;});
+        });
+        if(cand.length!==1)break;
+        var nx=cand[0];
+        if(E.se.has(nx))break;
+        E.se.add(nx);
+        var p=nx.split('_').map(Number);
+        v=(p[0]===v)?p[1]:p[0];k=nx;
+      }
+    });
+  });
+  updSelInfo();redraw();
+}
+function opFlatten(ax){
+  var m=needMesh();if(!m)return;
+  var vs=selVerts(m);
+  if(vs.length<2){toast('اختار نقطتين أو أكتر');return;}
+  pushHist();
+  var a=0;
+  vs.forEach(function(v){a+=m.v[v][ax]/vs.length;});
+  vs.forEach(function(v){m.v[v][ax]=a;});
+  redraw();
+}
+
+// نقطة -> سطح (زي Bevel بنقطة بس في بلندر): النقطة بتتبدّل بوجه صغير على حواف النقطة
+function opVertToFace(){
+  var m=needMesh();if(!m)return;
+  var vs=Array.from(E.sv).filter(function(v){return m.v[v];});
+  if(!vs.length){toast('اختار نقطة الأول (وضع نقط)');return;}
+  pushHist();
+  var t=Math.min(E.ins,.45),sel=new Set(vs),info={},good={},cycle={},skipped=0,W={};
+  m.f.forEach(function(f,fi){
+    f.forEach(function(v,i){
+      if(sel.has(v)){
+        var p=f[(i+f.length-1)%f.length],n=f[(i+1)%f.length];
+        (info[v]=info[v]||[]).push([fi,p,n]);
+      }
+    });
+  });
+  vs.forEach(function(v){
+    var list=info[v]||[];
+    if(!list.length){skipped++;return;}
+    var next={};
+    list.forEach(function(x){next[x[2]]=x[1];});
+    var start=list[0][2],cur=start,order=[],ok=true,guard=0;
+    do{
+      order.push(cur);cur=next[cur];guard++;
+      if(cur===undefined||guard>list.length+1){ok=false;break;}
+    }while(cur!==start);
+    if(ok&&order.length===list.length){good[v]=true;cycle[v]=order;}else skipped++;
+  });
+  var done=Object.keys(good);
+  if(!done.length){undo();toast('النقطة على الحافة الخارجية، مش ينفع');return;}
+  done.forEach(function(vk){
+    var v=+vk,P=m.v[v];
+    cycle[v].forEach(function(u){
+      var Q=m.v[u];
+      m.v.push([P[0]+(Q[0]-P[0])*t,P[1]+(Q[1]-P[1])*t,P[2]+(Q[2]-P[2])*t]);
+      W[v+'>'+u]=m.v.length-1;
+    });
+  });
+  m.f=m.f.map(function(f){
+    var out=[];
+    for(var i=0;i<f.length;i++){
+      var v=f[i];
+      if(good[v]){
+        var p=f[(i+f.length-1)%f.length],n=f[(i+1)%f.length];
+        out.push(W[v+'>'+p],W[v+'>'+n]);
+      }else out.push(v);
+    }
+    return out;
+  });
+  var newFaces=[];
+  done.forEach(function(vk){
+    var v=+vk;
+    m.f.push(cycle[v].map(function(u){return W[v+'>'+u];}));
+    newFaces.push(m.f.length-1);
+  });
+  compact(m);
+  clearSel();E.mode='f';
+  newFaces.forEach(function(fi){E.sf.add(fi);});
+  syncEditUI();redraw();
+  if(skipped)toast('اتخطّيت '+skipped+' نقطة على الحافة الخارجية');
+}
+document.addEventListener('keydown',function(e){
+  if(!editing||e.ctrlKey||e.metaKey||e.altKey)return;
+  var tg=e.target&&e.target.tagName;
+  if(tg==='INPUT'||tg==='TEXTAREA')return;
+  if(e.key==='i'||e.key==='I'){e.preventDefault();opInset();}
+});
 
 /* ---------- التصدير ---------- */
 function buildObj(){
@@ -896,7 +1306,7 @@ function buildGltf(){
   var keys=[],geoOf={};
   objs.forEach(function(o){
     var g=getGeo(o),k=o.mesh?('m'+o.id):(o.type+'|'+(o.type==='cube'?0:o.seg)+'|'+o.taper);
-    if(!geoOf[k]){geoOf[k]={g:g};keys.push(k);}
+    if(!geoOf[k]){geoOf[k]={g:g,sn:(o.mesh&&o.smooth)?smoothNormals(o.mesh):null};keys.push(k);}
     o._k=k;
   });
   var total=0;
@@ -916,6 +1326,7 @@ function buildGltf(){
       var nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx,l=Math.sqrt(nx*nx+ny*ny+nz*nz)||1;
       for(j=0;j<3;j++){nor[i+3*j]=nx/l;nor[i+3*j+1]=ny/l;nor[i+3*j+2]=nz/l;}
     }
+    if(geoOf[k].sn){for(i=0;i<n;i++)nor[i]=geoOf[k].sn[i];}
     views.push({buffer:0,byteOffset:off,byteLength:n*4,target:34962});
     accs.push({bufferView:views.length-1,componentType:5126,count:n/3,type:'VEC3'});
     geoOf[k].n=accs.length-1;off+=n*4;
